@@ -1,0 +1,24 @@
+spring:
+  application:
+    name: demo
+  datasource:
+    url: jdbc:mysql://localhost:3306/data_tes?useSSL=false&serverTimezone=UTC
+    username: root
+    password: asdzxc123
+    driver-class-name: com.mysql.cj.jdbc.Driver
+  jpa:
+    hibernate:
+      ddl-auto: update
+    show-sql: true
+    properties:
+      hibernate:
+        dialect: org.hibernate.dialect.MySQLDialect
+jwt: 
+  secret: d20d7765d0d24faa4e5ffd9083a77ce1b7f2f0ba860a5b2599c0484c27fcba97
+  expiration-ms: 86400000 # 24 jam
+logging: 
+  level:
+    "[com.belajar.demo]": INFO
+    "[org.springframework.security]": DEBUG
+server: 
+  port: 8484
