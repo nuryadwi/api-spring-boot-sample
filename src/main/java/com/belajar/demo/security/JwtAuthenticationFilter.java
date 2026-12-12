@@ -9,6 +9,7 @@ import lombok.extern.slf4j.Slf4j;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.security.core.userdetails.UserDetails;
+import org.springframework.security.core.userdetails.UsernameNotFoundException;
 import org.springframework.security.web.authentication.WebAuthenticationDetailsSource;
 import org.springframework.stereotype.Component;
 import org.springframework.web.filter.OncePerRequestFilter;
@@ -32,7 +33,7 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
         final String path = request.getRequestURI();
         final String method = request.getMethod();
 
-        if (authHeader == null || !authHeader.startsWith("Bearer")) {
+        if (authHeader == null || !authHeader.startsWith("Bearer ")) {
             log.info("[API ACCESS] {}{} | user=anonymous | ip={}", method, path, request.getRemoteAddr());
             filterChain.doFilter(request, response);
             return;
@@ -48,17 +49,22 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
         }
 
         if (username != null && SecurityContextHolder.getContext().getAuthentication() == null) {
-            UserDetails userDetails = userDetailService.loadUserByUsername(username);
+            try {
+                UserDetails userDetails = userDetailService.loadUserByUsername(username);
 
-            if (jwtService.isTokenValid(jwt, userDetails)) {
-                UsernamePasswordAuthenticationToken authToken = new UsernamePasswordAuthenticationToken(userDetails,
-                        null, userDetails.getAuthorities());
-                authToken.setDetails(new WebAuthenticationDetailsSource().buildDetails(request));
-                SecurityContextHolder.getContext().setAuthentication(authToken);
+                if (jwtService.isTokenValid(jwt, userDetails)) {
+                    UsernamePasswordAuthenticationToken authToken = new UsernamePasswordAuthenticationToken(userDetails,
+                            null, userDetails.getAuthorities());
+                    authToken.setDetails(new WebAuthenticationDetailsSource().buildDetails(request));
+                    SecurityContextHolder.getContext().setAuthentication(authToken);
 
-                log.info("[API ACCESS] {}{} | user={} | ip={}", method, path, username, request.getRemoteAddr());
-            } else {
-                log.warn("[JWT EXPIRED/INVALID] {} {} | user={} | ip={}", method, path, username,
+                    log.info("[API ACCESS] {}{} | user={} | ip={}", method, path, username, request.getRemoteAddr());
+                } else {
+                    log.warn("[JWT EXPIRED/INVALID] {} {} | user={} | ip={}", method, path, username,
+                            request.getRemoteAddr());
+                }
+            } catch (UsernameNotFoundException e) {
+                log.warn("[JWT USER NOT FOUND] {} {} | user={} | ip={}", method, path, username,
                         request.getRemoteAddr());
             }
         }
